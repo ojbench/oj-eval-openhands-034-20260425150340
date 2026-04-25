@@ -11,10 +11,16 @@ template<typename T>
 class SkipList {
 private:
     struct Node {
-        T value;
+        T* value;
         std::vector<Node*> forward;
         
-        Node(const T& val, int level) : value(val), forward(level + 1, nullptr) {}
+        Node(T* val, int level) : value(val), forward(level + 1, nullptr) {}
+        
+        ~Node() {
+            if (value != nullptr) {
+                delete value;
+            }
+        }
     };
     
     Node* head;
@@ -33,9 +39,8 @@ private:
 public:
     SkipList() : maxLevel(16), currentLevel(0) {
         srand(time(nullptr));
-        // Create a sentinel head node with a dummy value
-        // We'll use a special constructor that doesn't require initialization
-        head = new Node(T(), maxLevel);
+        // Create a sentinel head node with nullptr value
+        head = new Node(nullptr, maxLevel);
     }
 
     ~SkipList() {
@@ -54,7 +59,7 @@ public:
         
         // Find the position to insert
         for (int i = currentLevel; i >= 0; i--) {
-            while (current->forward[i] != nullptr && current->forward[i]->value < item) {
+            while (current->forward[i] != nullptr && *(current->forward[i]->value) < item) {
                 current = current->forward[i];
             }
             update[i] = current;
@@ -63,7 +68,7 @@ public:
         current = current->forward[0];
         
         // If the value already exists, do nothing
-        if (current != nullptr && !(current->value < item) && !(item < current->value)) {
+        if (current != nullptr && !(*(current->value) < item) && !(item < *(current->value))) {
             return;
         }
         
@@ -79,7 +84,7 @@ public:
         }
         
         // Create the new node
-        Node* newNode = new Node(item, newLevel);
+        Node* newNode = new Node(new T(item), newLevel);
         
         // Update forward pointers
         for (int i = 0; i <= newLevel; i++) {
@@ -94,7 +99,7 @@ public:
         
         // Traverse from the top level to the bottom
         for (int i = currentLevel; i >= 0; i--) {
-            while (current->forward[i] != nullptr && current->forward[i]->value < item) {
+            while (current->forward[i] != nullptr && *(current->forward[i]->value) < item) {
                 current = current->forward[i];
             }
         }
@@ -102,7 +107,7 @@ public:
         current = current->forward[0];
         
         // Check if we found the item
-        if (current != nullptr && !(current->value < item) && !(item < current->value)) {
+        if (current != nullptr && !(*(current->value) < item) && !(item < *(current->value))) {
             return true;
         }
         
@@ -116,7 +121,7 @@ public:
         
         // Find the node to delete
         for (int i = currentLevel; i >= 0; i--) {
-            while (current->forward[i] != nullptr && current->forward[i]->value < item) {
+            while (current->forward[i] != nullptr && *(current->forward[i]->value) < item) {
                 current = current->forward[i];
             }
             update[i] = current;
@@ -125,7 +130,7 @@ public:
         current = current->forward[0];
         
         // If the value doesn't exist, do nothing
-        if (current == nullptr || current->value < item || item < current->value) {
+        if (current == nullptr || *(current->value) < item || item < *(current->value)) {
             return;
         }
         
